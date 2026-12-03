@@ -44,6 +44,17 @@ All notable changes to Auryn are documented here. The format is based on
   http2.Framer.ReadFrame` now resolves end-to-end.
 
 ### Fixed
+- **`related`, `path_between` and `get_entities` name the file of Rust, Go, Java, C++ and C# symbols.**
+  These ingestors store no `file_path` on a symbol (the `File` that `DEFINES` it is where it lives),
+  and only `locate`/`get_context` looked it up, so a traversal answered with uncitable nodes and
+  `get_entities(ids, ["file_path"])` came back without the field the tool's own docs suggest. The
+  traversal center, every `related` node, every path node and `get_entities` (whole records, or a
+  field list naming `file_path`) now carry it, from the same lookup `locate` uses.
+- **The file lookup is ~1,000x faster on big graphs.** Its containment fallback ran as an `OPTIONAL
+  MATCH` over a variable-length pattern, which FalkorDB plans as an All Node Scan of the far end
+  per input node: 4.2 s for 242 symbols on FalkorDB's own repo, paid by every `locate` and call-site
+  evidence lookup. It now runs as a plain `MATCH`, only for symbols the `DEFINES` step didn't place:
+  3 ms, same answers.
 - **Rust: methods in `impl LocalTrait for other_crate::Type` blocks get nodes** (#861). They
   used to vanish — unsearchable bodies, diffs inside them mapping to no function, and (after
   #859) the deep pass retiring their call edges with nothing to re-point at. They now land on a
